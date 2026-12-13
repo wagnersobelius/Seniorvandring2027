@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#183b34">
+  <title>Seniorvandring 2027</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #20342e;
+      background: #f4f6f1;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+    header { padding: 2rem max(1.25rem, calc((100vw - 1100px) / 2)); background: #183b34; color: #fff; }
+    .eyebrow { margin: 0 0 .45rem; color: #c6dbca; font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.08; }
+    .intro { max-width: 42rem; margin: .85rem 0 0; color: #e3eee5; line-height: 1.6; }
+    main { width: min(1100px, calc(100% - 2.5rem)); margin: 2rem auto 4rem; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .85rem; margin-bottom: 1rem; }
+    .status { margin: 0; color: #52635c; font-size: .9rem; }
+    .tools { display: flex; flex-wrap: wrap; gap: .65rem; }
+    input, button { min-height: 2.75rem; border: 1px solid #cbd6cc; border-radius: .55rem; background: #fff; color: inherit; font: inherit; }
+    input { width: min(20rem, 75vw); padding: 0 .8rem; }
+    button { padding: 0 1rem; cursor: pointer; font-weight: 650; }
+    button:hover { background: #e8eee8; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #8ab59a; outline-offset: 2px; }
+    .panel { overflow: hidden; border: 1px solid #dce3dc; border-radius: .8rem; background: #fff; box-shadow: 0 8px 24px #20342e0a; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { min-width: 9rem; padding: .9rem 1rem; border-bottom: 1px solid #e8ece8; vertical-align: top; }
+    th { position: sticky; top: 0; background: #eaf0e9; color: #31483e; font-size: .82rem; letter-spacing: .02em; }
+    td { line-height: 1.45; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: #f7f9f6; }
+    .message { padding: 2.25rem 1.25rem; color: #52635c; text-align: center; }
+    .message.error { color: #8d3028; }
+    footer { margin-top: 1rem; color: #68776f; font-size: .82rem; }
+    @media (max-width: 600px) {
+      header { padding-top: 1.6rem; padding-bottom: 1.6rem; }
+      main { margin-top: 1.3rem; }
+      .toolbar, .tools { align-items: stretch; }
+      .tools { width: 100%; }
+      input { flex: 1; width: auto; }
+      button { flex: 0 0 auto; }
+      th, td { padding: .75rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="eyebrow">Information och program</p>
+    <h1>Seniorvandring 2027</h1>
+    <p class="intro">Här hittar du den senaste informationen. Innehållet hämtas automatiskt från vårt Google Kalkylark.</p>
+  </header>
+  <main>
+    <section class="toolbar" aria-label="Tabellverktyg">
+      <p class="status" id="status" role="status" aria-live="polite">Hämtar information …</p>
+      <div class="tools">
+        <input id="search" type="search" placeholder="Sök i tabellen" aria-label="Sök i tabellen" disabled>
+        <button id="refresh" type="button">Uppdatera</button>
+      </div>
+    </section>
+    <section class="panel" id="content" aria-label="Information från kalkylarket">
+      <p class="message">Hämtar kalkylarket …</p>
+    </section>
+    <footer>Informationen uppdateras automatiskt ungefär varje minut.</footer>
+  </main>
+  <script>
+    const SHEET_ID = "1_Avk9SnPo9cyQIpj13VoQ5OA0rE7WbG0c8LAEPrLpbY";
+    const SHEET_GID = "0";
+    const REFRESH_MS = 60_000;
+
+    const statusNode = document.querySelector("#status");
+    const contentNode = document.querySelector("#content");
+    const searchNode = document.querySelector("#search");
+    let rows = [];
+    let loading = false;
+
+    function parseCsv(csv) {
+      const result = [];
+      let row = [];
+      let cell = "";
+      let quoted = false;
+
+      for (let i = 0; i < csv.length; i += 1) {
+        const char = csv[i];
+        if (quoted) {
+          if (char === '"' && csv[i + 1] === '"') {
+            cell += '"';
+            i += 1;
+          } else if (char === '"') {
+            quoted = false;
+          } else {
+            cell += char;
+          }
+        } else if (char === '"') {
+          quoted = true;
+        } else if (char === ',') {
+          row.push(cell);
+          cell = "";
+        } else if (char === '\n' || char === '\r') {
+          if (char === '\r' && csv[i + 1] === '\n') i += 1;
+          row.push(cell);
+          if (row.some(value => value.trim() !== "")) result.push(row);
+          row = [];
+          cell = "";
+        } else {
+          cell += char;
+        }
+      }
+      row.push(cell);
+      if (row.some(value => value.trim() !== "")) result.push(row);
+      if (quoted) throw new Error("Kalkylarket innehåller ett ogiltigt CSV-fält.");
+      return result;
+    }
+
+    function render() {
+      if (rows.length === 0) {
+        contentNode.replaceChildren(Object.assign(document.createElement("p"), {
+          className: "message",
+          textContent: "Kalkylarket är tomt. Lägg till en rubrikrad och information för att visa innehåll här."
+        }));
+        return;
+      }
+
+      const [headers, ...data] = rows;
+      const query = searchNode.value.trim().toLocaleLowerCase("sv");
+      const visibleRows = data.filter(row => row.join(" ").toLocaleLowerCase("sv").includes(query));
+      const table = document.createElement("table");
+      const head = document.createElement("thead");
+      const headerRow = document.createElement("tr");
+      headers.forEach((value, index) => {
+        const th = document.createElement("th");
+        th.scope = "col";
+        th.textContent = value || `Kolumn ${index + 1}`;
+        headerRow.append(th);
+      });
+      head.append(headerRow);
+      const body = document.createElement("tbody");
+      visibleRows.forEach(row => {
+        const tr = document.createElement("tr");
+        headers.forEach((_, index) => {
+          const td = document.createElement("td");
+          td.textContent = row[index] ?? "";
+          tr.append(td);
+        });
+        body.append(tr);
+      });
+      table.append(head, body);
+      const scroll = document.createElement("div");
+      scroll.className = "table-scroll";
+      scroll.append(table);
+      contentNode.replaceChildren(scroll);
+      if (visibleRows.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "message";
+        empty.textContent = "Inga rader matchar sökningen.";
+        contentNode.append(empty);
+      }
+    }
+
+    async function refresh() {
+      if (loading) return;
+      loading = true;
+      statusNode.textContent = "Hämtar information …";
+      try {
+        const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${encodeURIComponent(SHEET_GID)}&t=${Date.now()}`;
+        const response = await fetch(url, { cache: "no-store" });
+        if (!response.ok) throw new Error(`Google svarade med status ${response.status}.`);
+        const csv = await response.text();
+        if (/^\s*<!doctype html|^\s*<html/i.test(csv)) {
+          throw new Error("Google skickade en inloggningssida. Kontrollera att kalkylarket kan visas av alla med länken.");
+        }
+        rows = parseCsv(csv);
+        searchNode.disabled = false;
+        render();
+        statusNode.textContent = `Senast uppdaterad ${new Intl.DateTimeFormat("sv-SE", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date())}`;
+      } catch (error) {
+        statusNode.textContent = "Kunde inte läsa kalkylarket.";
+        const message = document.createElement("p");
+        message.className = "message error";
+        message.textContent = `${error.message} Kontrollera delningsinställningen och försök igen.`;
+        contentNode.replaceChildren(message);
+      } finally {
+        loading = false;
+      }
+    }
+
+    searchNode.addEventListener("input", render);
+    document.querySelector("#refresh").addEventListener("click", refresh);
+    refresh();
+    window.setInterval(refresh, REFRESH_MS);
+  </script>
+</body>
+</html>
