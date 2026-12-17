@@ -1,6 +1,8 @@
-# Seniorvandring 2027
+# STF:s seniorvandring i Farsta 2027
 
-En responsiv webbsida som visar kalenderhändelser från ett Google Kalkylark. Sidan hämtar första fliken som CSV när den öppnas och uppdaterar automatiskt varje minut. Varje daterad rad visas som ett eget kort med en nedladdningsbar kalenderfil. Besökare kan söka bland träffarna och se hur många kalenderhändelser som visas.
+En responsiv och lättläst webbsida för STF:s seniorvandringar i Farsta våren 2027. Sidan hämtar första fliken i Google Kalkylarket som CSV när den öppnas och uppdaterar automatiskt varje minut. Varje daterad rad visas som en egen bred träff med nedladdningsbar kalenderfil. Besökare kan söka bland träffarna.
+
+Gruppfotot och STF-logotypen finns i `assets/`. Sidans färger och typografi följer den grafiska profilen så långt det passar för digital användning.
 
 ## Google Kalkylark
 

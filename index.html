@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#41505f">
-  <title>Seniorvandring 2027</title>
+  <meta name="description" content="Följ med på STF:s seniorvandringar i Farsta våren 2027. Se alla träffar, samlingsplats och lägg till datum i din kalender.">
+  <title>STF:s seniorvandring i Farsta – våren 2027</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -13,7 +14,7 @@
       color-scheme: light;
       font-family: "Source Sans 3", "Source Sans Pro", Arial, sans-serif;
       color: #26333b;
-      background: #fbf8f0;
+      background: #f7f6f0;
       font-synthesis: none;
       text-rendering: optimizeLegibility;
     }
@@ -22,11 +23,22 @@
     .brandbar { background: #fff; }
     .brand-inner { width: min(1100px, calc(100% - 2.5rem)); margin: 0 auto; padding: .8rem 0; }
     .brand-inner img { display: block; width: min(300px, 72vw); height: auto; }
-    header { padding: 2rem max(1.25rem, calc((100vw - 1100px) / 2)); background: #41505f; color: #fff; }
+    .hero-photo { height: clamp(14rem, 34vw, 25rem); margin: 0; overflow: hidden; background: #dce8df; }
+    .hero-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 57%; }
+    header { padding: 2.6rem max(1.25rem, calc((100vw - 1100px) / 2)) 2.8rem; background: #41505f; color: #fff; }
     .eyebrow { margin: 0 0 .45rem; color: #e6b450; font-size: .9rem; font-weight: 700; letter-spacing: .04em; text-transform: lowercase; }
-    h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.08; text-transform: lowercase; }
-    .intro { max-width: 42rem; margin: .85rem 0 0; color: #f0f3f1; line-height: 1.6; }
-    main { width: min(1100px, calc(100% - 2.5rem)); margin: 2rem auto 4rem; }
+    h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.08; }
+    .intro { max-width: 45rem; margin: .85rem 0 0; color: #f0f3f1; font-size: 1.15rem; line-height: 1.6; }
+    main { width: min(1100px, calc(100% - 2.5rem)); margin: 2.5rem auto 4rem; }
+    .welcome { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(15rem, 1fr); gap: 2rem; align-items: start; margin-bottom: 2.7rem; }
+    .welcome h2, .program-heading { margin: 0 0 .65rem; color: #41505f; font-size: clamp(1.45rem, 3vw, 1.9rem); line-height: 1.2; }
+    .welcome p { margin: .4rem 0; line-height: 1.6; }
+    .practical-info { padding: 1.15rem 1.25rem; border-left: 4px solid #82b4a0; border-radius: 0 .7rem .7rem 0; background: #eaf2ed; }
+    .practical-info strong { color: #41505f; }
+    .welcome a { color: #345c69; font-weight: 650; text-underline-offset: 3px; }
+    .welcome a:hover { color: #263d46; }
+    .program-heading { margin-bottom: .35rem; }
+    .program-intro { margin: 0 0 1.2rem; color: #627078; line-height: 1.55; }
     .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .85rem; margin-bottom: 1rem; }
     .status { margin: 0; color: #627078; font-size: .9rem; }
     .tools { display: flex; flex-wrap: wrap; gap: .65rem; }
@@ -36,31 +48,37 @@
     button { padding: 0 1rem; cursor: pointer; font-weight: 650; }
     button:hover { background: #e8f1ec; }
     button:focus-visible, input:focus-visible { outline: 3px solid #e6b450; outline-offset: 2px; }
-    .event-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-    .event-card { display: flex; flex-direction: column; min-width: 0; padding: 1.25rem; border: 1px solid #dce3dc; border-radius: .8rem; background: #fff; box-shadow: 0 8px 24px #41505f0a; }
-    .event-top { display: flex; align-items: center; gap: .9rem; margin-bottom: 1rem; }
-    .date-badge { display: grid; place-content: center; flex: 0 0 3.75rem; height: 4.1rem; border-radius: .7rem; background: #4a6f7d; color: #fff; text-align: center; }
+    .event-list { display: grid; gap: .8rem; }
+    .event-card { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) max-content; gap: 1.1rem; align-items: center; min-width: 0; padding: 1.1rem 1.25rem; border: 1px solid #dce3dc; border-radius: .8rem; background: #fff; box-shadow: 0 5px 16px #41505f0a; }
+    .event-top { display: grid; justify-items: center; gap: .25rem; }
+    .date-badge { display: grid; place-content: center; width: 4.1rem; height: 4.1rem; border-radius: .7rem; background: #4a6f7d; color: #fff; text-align: center; }
     .date-badge strong { font-size: 1.5rem; line-height: 1; }
     .date-badge span { margin-top: .18rem; font-size: .76rem; text-transform: uppercase; }
-    .event-when { color: #627078; font-size: .92rem; font-weight: 700; }
-    .event-card h2 { margin: 0 0 .45rem; color: #41505f; font-size: 1.35rem; line-height: 1.2; }
-    .event-card p { margin: .25rem 0 .7rem; line-height: 1.45; }
+    .event-when { color: #627078; font-size: .88rem; font-weight: 700; text-align: center; }
+    .event-card h2 { margin: 0 0 .3rem; color: #41505f; font-size: 1.3rem; line-height: 1.2; }
+    .event-card p { margin: .25rem 0 .35rem; line-height: 1.45; }
     .event-detail { color: #627078; font-size: .92rem; }
-    .event-card .event-note { margin: .5rem 0 .9rem; padding: .65rem .75rem; border-radius: .55rem; background: #fff3d4; color: #6a4b16; font-size: .9rem; }
-    .event-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem; margin-top: auto; padding-top: .75rem; }
-    .calendar-link { color: #4a6f7d; font-weight: 700; text-underline-offset: 3px; }
-    .calendar-link:hover { color: #41505f; }
+    .event-card .event-note { margin: .5rem 0 .3rem; padding: .55rem .7rem; border-radius: .55rem; background: #fff3d4; color: #6a4b16; font-size: .9rem; }
+    .event-footer { display: flex; align-items: center; justify-content: flex-end; }
+    .calendar-link { display: inline-flex; min-height: 2.75rem; align-items: center; padding: .5rem .85rem; border: 1px solid #4a6f7d; border-radius: .55rem; color: #345c69; font-weight: 700; text-align: center; text-decoration: none; }
+    .calendar-link:hover { background: #e8f1ec; }
     .message { grid-column: 1 / -1; padding: 2.25rem 1.25rem; color: #627078; text-align: center; }
     .message.error { color: #b34e4c; }
-    footer { margin-top: 1rem; color: #627078; font-size: .9rem; }
-    @media (max-width: 600px) {
-      header { padding-top: 1.6rem; padding-bottom: 1.6rem; }
-      main { margin-top: 1.3rem; }
+    footer { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #dce3dc; color: #627078; font-size: .9rem; }
+    @media (max-width: 720px) {
+      .welcome { grid-template-columns: 1fr; gap: 1rem; }
+      .event-card { grid-template-columns: 4.5rem minmax(0, 1fr); gap: .85rem; }
+      .event-footer { grid-column: 2; justify-content: flex-start; }
+    }
+    @media (max-width: 520px) {
+      header { padding-top: 1.8rem; padding-bottom: 1.9rem; }
+      main { margin-top: 1.5rem; }
       .toolbar, .tools { align-items: stretch; }
       .tools { width: 100%; }
       input { flex: 1; width: auto; }
       button { flex: 0 0 auto; }
-      .event-list { grid-template-columns: 1fr; }
+      .event-card { padding: 1rem; }
+      .calendar-link { width: 100%; justify-content: center; }
     }
   </style>
 </head>
@@ -70,13 +88,30 @@
       <img src="assets/stf-logo.jpg" alt="Svenska Turistföreningen">
     </div>
   </div>
+  <figure class="hero-photo">
+    <img src="assets/seniorvandring-farsta.jpg" alt="En grupp vandrare går tillsammans över en bro vid vatten och grönskande skog">
+  </figure>
   <header>
-    <p class="eyebrow">Information och program</p>
-    <h1>Seniorvandring i Farsta 2027</h1>
-    <p class="intro">Här hittar du den senaste informationen. Innehållet hämtas automatiskt från vårt Google Kalkylark.</p>
+    <p class="eyebrow">Information och kommande träffar</p>
+    <h1>STF Stockholms seniorvandring i Farsta 2027</h1>
+    <p class="intro">Här hittar du den senaste informationen. Informationen uppdateras löpande.</p>
   </header>
   <main>
-    <section class="toolbar" aria-label="Tabellverktyg">
+    <section class="welcome" aria-labelledby="welcome-heading">
+      <div>
+        <h2 id="welcome-heading">Välkommen att gå med oss</h2>
+        <p>Vi är en del av <a href="https://www.svenskaturistforeningen.se/engagemang/lokalavdelningar/stf-stockholm/" target="_blank" rel="noopener noreferrer">STF Stockholms lokalavdelning</a>. Vi går tillsammans i Farsta och runt omkring.</p>
+        <p>Välj mellan lugnare, kortare turer och vandringar i normal takt. På flera träffar bestämmer vi tempo och sträcka tillsammans.</p>
+      </div>
+      <aside class="practical-info" aria-label="Praktisk information">
+        <p><strong>Vi ses kl. 10.00</strong> på varje datum.</p>
+        <p>Om inget annat står samlas vi utanför KappAhl, mitt emot Pressbyrån i Farsta centrum.</p>
+        <p>Har du frågor? <a href="mailto:wagner.sobelius@gmail.com">Mejla oss</a>.</p>
+      </aside>
+    </section>
+    <h2 class="program-heading">Vårens träffar</h2>
+    <p class="program-intro">Välj en dag som passar och lägg till den i din kalender. Programmet hämtas automatiskt från vårt Google Kalkylark.</p>
+    <section class="toolbar" aria-label="Sök och uppdatera träffar">
       <p class="status" id="status" role="status" aria-live="polite">Hämtar information …</p>
       <div class="tools">
         <input id="search" type="search" placeholder="Sök bland träffarna" aria-label="Sök bland träffarna" disabled>
@@ -87,7 +122,7 @@
     <section class="event-list" id="content" aria-label="Träffar i kalendern">
       <p class="message">Hämtar kalenderhändelser …</p>
     </section>
-    <footer>Informationen uppdateras automatiskt ungefär varje minut.</footer>
+    <footer>Programmet uppdateras automatiskt ungefär varje minut. Träffarnas datum och praktiska information hämtas från vårt Google Kalkylark.</footer>
   </main>
   <script>
     const SHEET_ID = "1_Avk9SnPo9cyQIpj13VoQ5OA0rE7WbG0c8LAEPrLpbY";
@@ -325,11 +360,14 @@
         badge.append(Object.assign(document.createElement("span"), { textContent: monthNames[event.date.month - 1].slice(0, 3) }));
         const when = document.createElement("div");
         when.className = "event-when";
-        when.textContent = `${event.weekday} · kl. ${event.time.hours}.${String(event.time.minutes).padStart(2, "0")}`;
+        when.textContent = `${event.weekday} ${event.date.year} · kl. ${event.time.hours}.${String(event.time.minutes).padStart(2, "0")}`;
         top.append(badge, when);
 
+        const copy = document.createElement("div");
+        copy.className = "event-copy";
         const heading = Object.assign(document.createElement("h2"), { textContent: event.title });
         const description = Object.assign(document.createElement("p"), { textContent: event.description });
+        copy.append(heading, description);
         const details = document.createElement("p");
         details.className = "event-detail";
         details.textContent = [
@@ -341,17 +379,15 @@
 
         const footer = document.createElement("div");
         footer.className = "event-footer";
-        const year = Object.assign(document.createElement("span"), { className: "event-detail", textContent: String(event.date.year) });
-        footer.append(year, createCalendarLink(event));
-        card.append(top, heading, description);
-        if (details.textContent) card.append(details);
+        footer.append(createCalendarLink(event));
+        if (details.textContent) copy.append(details);
         if (event.planning) {
-          card.append(Object.assign(document.createElement("p"), {
+          copy.append(Object.assign(document.createElement("p"), {
             className: "event-note",
             textContent: "Platsen behöver bekräftas: kalkylarket anger både Farsta centrum och planeringsfika hos Erik."
           }));
         }
-        card.append(footer);
+        card.append(top, copy, footer);
         contentNode.append(card);
       });
     }
