@@ -1,6 +1,6 @@
 # Seniorvandring 2027
 
-En responsiv webbsida som visar innehållet i ett Google Kalkylark. Sidan hämtar första fliken som CSV när den öppnas och uppdaterar automatiskt varje minut. Besökare kan söka i tabellen.
+En responsiv webbsida som visar kalenderhändelser från ett Google Kalkylark. Sidan hämtar första fliken som CSV när den öppnas och uppdaterar automatiskt varje minut. Varje daterad rad visas som ett eget kort med en nedladdningsbar kalenderfil. Besökare kan söka bland träffarna och se hur många kalenderhändelser som visas.
 
 ## Google Kalkylark
 
@@ -10,7 +10,7 @@ Sidan är konfigurerad för detta kalkylark:
 
 Kalkylarket måste delas så att **Alla med länken** kan visa det. Endast innehållet i den valda fliken är offentligt läsbart. Om du vill byta kalkylark eller flik ändrar du `SHEET_ID` respektive `SHEET_GID` i `index.html`.
 
-Webbsidan visar första raden som kolumnrubriker. Lägg därför rubriker i kalkylarkets översta rad. Innehållet läses direkt från Google och sparas inte i repot.
+Webbsidan använder första raden som kolumnrubriker och behöver minst en `Datum`-kolumn. Den visar alla daterade rader i den valda fliken, sorterade efter datum. Om du vill byta kalkylark eller flik ändrar du `SHEET_ID` respektive `SHEET_GID` i `index.html`. Innehållet läses direkt från Google och sparas inte i repot.
 
 ## Publicera webbplatsen
 

@@ -30,20 +30,27 @@
     .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .85rem; margin-bottom: 1rem; }
     .status { margin: 0; color: #627078; font-size: .9rem; }
     .tools { display: flex; flex-wrap: wrap; gap: .65rem; }
+    .result-count { margin: 1.25rem 0 .75rem; color: #41505f; font-size: 1rem; font-weight: 700; }
     input, button { min-height: 2.75rem; border: 1px solid #d5ded8; border-radius: .55rem; background: #fff; color: inherit; font: inherit; }
     input { width: min(20rem, 75vw); padding: 0 .8rem; }
     button { padding: 0 1rem; cursor: pointer; font-weight: 650; }
     button:hover { background: #e8f1ec; }
     button:focus-visible, input:focus-visible { outline: 3px solid #e6b450; outline-offset: 2px; }
-    .panel { overflow: hidden; border: 1px solid #dce3dc; border-radius: .8rem; background: #fff; box-shadow: 0 8px 24px #41505f12; }
-    .table-scroll { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; text-align: left; }
-    th, td { min-width: 9rem; padding: .9rem 1rem; border-bottom: 1px solid #e8ece8; vertical-align: top; }
-    th { position: sticky; top: 0; background: #e8f1ec; color: #41505f; font-size: .82rem; letter-spacing: .02em; }
-    td { line-height: 1.45; }
-    tbody tr:last-child td { border-bottom: 0; }
-    tbody tr:hover { background: #fbf8f0; }
-    .message { padding: 2.25rem 1.25rem; color: #627078; text-align: center; }
+    .event-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .event-card { display: flex; flex-direction: column; min-width: 0; padding: 1.25rem; border: 1px solid #dce3dc; border-radius: .8rem; background: #fff; box-shadow: 0 8px 24px #41505f0a; }
+    .event-top { display: flex; align-items: center; gap: .9rem; margin-bottom: 1rem; }
+    .date-badge { display: grid; place-content: center; flex: 0 0 3.75rem; height: 4.1rem; border-radius: .7rem; background: #4a6f7d; color: #fff; text-align: center; }
+    .date-badge strong { font-size: 1.5rem; line-height: 1; }
+    .date-badge span { margin-top: .18rem; font-size: .76rem; text-transform: uppercase; }
+    .event-when { color: #627078; font-size: .92rem; font-weight: 700; }
+    .event-card h2 { margin: 0 0 .45rem; color: #41505f; font-size: 1.35rem; line-height: 1.2; }
+    .event-card p { margin: .25rem 0 .7rem; line-height: 1.45; }
+    .event-detail { color: #627078; font-size: .92rem; }
+    .event-card .event-note { margin: .5rem 0 .9rem; padding: .65rem .75rem; border-radius: .55rem; background: #fff3d4; color: #6a4b16; font-size: .9rem; }
+    .event-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem; margin-top: auto; padding-top: .75rem; }
+    .calendar-link { color: #4a6f7d; font-weight: 700; text-underline-offset: 3px; }
+    .calendar-link:hover { color: #41505f; }
+    .message { grid-column: 1 / -1; padding: 2.25rem 1.25rem; color: #627078; text-align: center; }
     .message.error { color: #b34e4c; }
     footer { margin-top: 1rem; color: #627078; font-size: .9rem; }
     @media (max-width: 600px) {
@@ -53,7 +60,7 @@
       .tools { width: 100%; }
       input { flex: 1; width: auto; }
       button { flex: 0 0 auto; }
-      th, td { padding: .75rem; }
+      .event-list { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -72,12 +79,13 @@
     <section class="toolbar" aria-label="Tabellverktyg">
       <p class="status" id="status" role="status" aria-live="polite">Hämtar information …</p>
       <div class="tools">
-        <input id="search" type="search" placeholder="Sök i tabellen" aria-label="Sök i tabellen" disabled>
+        <input id="search" type="search" placeholder="Sök bland träffarna" aria-label="Sök bland träffarna" disabled>
         <button id="refresh" type="button">Uppdatera</button>
       </div>
     </section>
-    <section class="panel" id="content" aria-label="Information från kalkylarket">
-      <p class="message">Hämtar kalkylarket …</p>
+    <p class="result-count" id="result-count" aria-live="polite"></p>
+    <section class="event-list" id="content" aria-label="Träffar i kalendern">
+      <p class="message">Hämtar kalenderhändelser …</p>
     </section>
     <footer>Informationen uppdateras automatiskt ungefär varje minut.</footer>
   </main>
@@ -89,8 +97,10 @@
     const statusNode = document.querySelector("#status");
     const contentNode = document.querySelector("#content");
     const searchNode = document.querySelector("#search");
+    const resultCountNode = document.querySelector("#result-count");
     let rows = [];
     let loading = false;
+    let calendarUrls = [];
 
     function parseCsv(csv) {
       const result = [];
@@ -130,55 +140,227 @@
       return result;
     }
 
+    const monthNumbers = {
+      jan: 1, januari: 1, january: 1,
+      feb: 2, februari: 2, february: 2,
+      mar: 3, mars: 3, march: 3,
+      apr: 4, april: 4,
+      maj: 5, may: 5,
+      jun: 6, juni: 6, june: 6,
+      jul: 7, juli: 7, july: 7,
+      aug: 8, augusti: 8, august: 8,
+      sep: 9, september: 9, sept: 9,
+      okt: 10, oktober: 10, october: 10,
+      nov: 11, november: 11,
+      dec: 12, december: 12
+    };
+    const monthNames = ["januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december"];
+
+    function parseDate(value) {
+      const text = value.trim();
+      let match = text.match(/^(\d{1,2})\s+([A-Za-zÅÄÖåäö]+)(?:\s+(\d{4}))?$/);
+      if (match) {
+        const month = monthNumbers[match[2].toLocaleLowerCase("sv-SE").replace(/\.$/, "")];
+        if (!month) throw new Error(`Okänd månad i datumet "${value}".`);
+        return { year: Number(match[3] || 2027), month, day: Number(match[1]) };
+      }
+      match = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+      if (match) return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+      throw new Error(`Kan inte läsa kalenderdatumet "${value}".`);
+    }
+
+    function parseTime(value) {
+      const match = value.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
+      if (!match) return { hours: 10, minutes: 0 };
+      let hours = Number(match[1]);
+      const meridiem = match[3]?.toLowerCase();
+      if (meridiem === "pm" && hours < 12) hours += 12;
+      if (meridiem === "am" && hours === 12) hours = 0;
+      const minutes = Number(match[2] || 0);
+      if (hours > 23 || minutes > 59) throw new Error(`Ogiltig tidpunkt "${value}".`);
+      return { hours, minutes };
+    }
+
+    function makeEvents() {
+      if (rows.length < 2) throw new Error("Kalkylarket innehåller inga kalenderhändelser.");
+      const headers = rows[0].map(value => value.trim().toLocaleLowerCase("sv-SE"));
+      const column = name => headers.indexOf(name.toLocaleLowerCase("sv-SE"));
+      const dateColumn = column("Datum");
+      if (dateColumn === -1) throw new Error('Kalkylarket saknar kolumnen "Datum".');
+
+      const value = (row, label) => {
+        const index = column(label);
+        return index === -1 ? "" : (row[index] || "").trim();
+      };
+
+      return rows.slice(1).filter(row => row.some(cell => cell.trim() !== "")).map((row, index) => {
+        const dateText = row[dateColumn]?.trim();
+        if (!dateText) throw new Error(`Kalenderrad ${index + 2} saknar datum.`);
+        const date = parseDate(dateText);
+        const time = parseTime(value(row, "Tidpunkt"));
+        const weekday = value(row, "Veckodag");
+        const place = value(row, "Samlingplats").replace(/Pressbyån/gi, "Pressbyrån");
+        const pace = value(row, "Tempo/Avstånd");
+        const description = value(row, "Kort beskrivning");
+        const leader = value(row, "Ansvarig");
+        const distance = value(row, "Planerad längd i km");
+        const planning = /planeringsfika|träffas hos erik/i.test(`${pace} ${description}`);
+        const title = planning ? "Planeringsfika hos Erik"
+          : description || (/långsammare|kortare/i.test(pace) ? "Lugnare tempo, kortare tur"
+            : /normal takt|längre/i.test(pace) ? "En längre vandring tillsammans" : "Vandring tillsammans");
+        const copy = description || (/långsammare|kortare/i.test(pace)
+          ? "Vi går i lugnare takt och väljer en kortare sträcka – en promenad med gott om tid för naturen och sällskapet."
+          : /normal takt|längre/i.test(pace)
+            ? "Vi går i normal takt på en lite längre tur. Följ med på en aktiv förmiddag med gott om tid för prat och naturupplevelser."
+            : "Vi kommer överens om dagens tempo och sträcka tillsammans när vi ses. Alla är välkomna!");
+        const dayName = weekday || new Intl.DateTimeFormat("sv-SE", { weekday: "long", timeZone: "Europe/Stockholm" })
+          .format(new Date(Date.UTC(date.year, date.month - 1, date.day, 12)));
+        const dateKey = `${date.year}-${String(date.month).padStart(2, "0")}-${String(date.day).padStart(2, "0")}`;
+        return {
+          date, dateKey, time, place, pace, description: copy, leader, distance, planning, title,
+          weekday: dayName.charAt(0).toLocaleUpperCase("sv-SE") + dayName.slice(1)
+        };
+      }).sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+    }
+
+    function escapeIcs(value) {
+      return String(value).replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+    }
+
+    function foldIcsLine(line) {
+      const chunks = [];
+      let chunk = "";
+      let bytes = 0;
+      for (const character of line) {
+        const size = new TextEncoder().encode(character).length;
+        if (bytes + size > 73) {
+          chunks.push(chunk);
+          chunk = ` ${character}`;
+          bytes = size + 1;
+        } else {
+          chunk += character;
+          bytes += size;
+        }
+      }
+      chunks.push(chunk);
+      return chunks.join("\r\n");
+    }
+
+    function calendarFile(event) {
+      const date = event.dateKey.replaceAll("-", "");
+      const time = `${String(event.time.hours).padStart(2, "0")}${String(event.time.minutes).padStart(2, "0")}`;
+      const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+      const details = [
+        event.description,
+        event.pace ? `Tempo/avstånd: ${event.pace}` : "",
+        event.leader ? `Ansvarig: ${event.leader}` : "",
+        event.distance && Number(event.distance.replace(",", ".")) > 0 ? `Planerad längd: ${event.distance} km` : "",
+        event.planning ? "Plats behöver bekräftas: kalkylarket anger både Farsta centrum och planeringsfika hos Erik." : ""
+      ].filter(Boolean).join("\n");
+      const lines = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//STF Seniorvandring Farsta//SV", "CALSCALE:GREGORIAN",
+        "BEGIN:VTIMEZONE", "TZID:Europe/Stockholm", "X-LIC-LOCATION:Europe/Stockholm",
+        "BEGIN:DAYLIGHT", "TZOFFSETFROM:+0100", "TZOFFSETTO:+0200", "TZNAME:CEST",
+        "DTSTART:20270328T020000", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU", "END:DAYLIGHT",
+        "BEGIN:STANDARD", "TZOFFSETFROM:+0200", "TZOFFSETTO:+0100", "TZNAME:CET",
+        "DTSTART:20271031T030000", "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", "END:STANDARD", "END:VTIMEZONE",
+        "BEGIN:VEVENT", `UID:stf-farsta-${date}@seniorvandring`, `DTSTAMP:${stamp}`,
+        `DTSTART;TZID=Europe/Stockholm:${date}T${time}00`, `SUMMARY:${escapeIcs(event.title)}`,
+        `DESCRIPTION:${escapeIcs(details)}`, event.place ? `LOCATION:${escapeIcs(event.place)}` : "",
+        "END:VEVENT", "END:VCALENDAR"
+      ].filter(Boolean);
+      return `${lines.map(foldIcsLine).join("\r\n")}\r\n`;
+    }
+
+    function createCalendarLink(event) {
+      const blob = new Blob([calendarFile(event)], { type: "text/calendar;charset=utf-8" });
+      const link = document.createElement("a");
+      link.className = "calendar-link";
+      link.href = URL.createObjectURL(blob);
+      calendarUrls.push(link.href);
+      link.download = `stf-seniorvandring-${event.dateKey}.ics`;
+      link.textContent = "Ladda ner kalenderhändelse ↓";
+      link.setAttribute("aria-label", `Ladda ner kalenderhändelse ${event.weekday} ${event.date.day} ${monthNames[event.date.month - 1]} kl. ${event.time.hours}.${String(event.time.minutes).padStart(2, "0")}`);
+      return link;
+    }
+
     function render() {
+      calendarUrls.forEach(url => URL.revokeObjectURL(url));
+      calendarUrls = [];
       if (rows.length === 0) {
         contentNode.replaceChildren(Object.assign(document.createElement("p"), {
           className: "message",
           textContent: "Kalkylarket är tomt. Lägg till en rubrikrad och information för att visa innehåll här."
         }));
+        resultCountNode.textContent = "";
         return;
       }
 
-      const [headers, ...data] = rows;
+      const events = makeEvents();
       const query = searchNode.value.trim().toLocaleLowerCase("sv");
-      const visibleRows = data.filter(row => row.join(" ").toLocaleLowerCase("sv").includes(query));
-      const table = document.createElement("table");
-      const head = document.createElement("thead");
-      const headerRow = document.createElement("tr");
-      headers.forEach((value, index) => {
-        const th = document.createElement("th");
-        th.scope = "col";
-        th.textContent = value || `Kolumn ${index + 1}`;
-        headerRow.append(th);
-      });
-      head.append(headerRow);
-      const body = document.createElement("tbody");
-      visibleRows.forEach(row => {
-        const tr = document.createElement("tr");
-        headers.forEach((_, index) => {
-          const td = document.createElement("td");
-          td.textContent = row[index] ?? "";
-          tr.append(td);
-        });
-        body.append(tr);
-      });
-      table.append(head, body);
-      const scroll = document.createElement("div");
-      scroll.className = "table-scroll";
-      scroll.append(table);
-      contentNode.replaceChildren(scroll);
-      if (visibleRows.length === 0) {
-        const empty = document.createElement("p");
-        empty.className = "message";
-        empty.textContent = "Inga rader matchar sökningen.";
-        contentNode.append(empty);
+      const visibleEvents = events.filter(event =>
+        [event.dateKey, event.weekday, event.title, event.description, event.place, event.pace, event.leader]
+          .join(" ").toLocaleLowerCase("sv").includes(query));
+      resultCountNode.textContent = query
+        ? `Visar ${visibleEvents.length} av ${events.length} kalenderhändelser`
+        : `${events.length} kalenderhändelser i kalkylarket`;
+      contentNode.replaceChildren();
+
+      if (visibleEvents.length === 0) {
+        contentNode.append(Object.assign(document.createElement("p"), {
+          className: "message",
+          textContent: "Inga kalenderhändelser matchar sökningen."
+        }));
+        return;
       }
+
+      visibleEvents.forEach(event => {
+        const card = document.createElement("article");
+        card.className = "event-card";
+        const top = document.createElement("div");
+        top.className = "event-top";
+        const badge = document.createElement("div");
+        badge.className = "date-badge";
+        badge.append(Object.assign(document.createElement("strong"), { textContent: String(event.date.day).padStart(2, "0") }));
+        badge.append(Object.assign(document.createElement("span"), { textContent: monthNames[event.date.month - 1].slice(0, 3) }));
+        const when = document.createElement("div");
+        when.className = "event-when";
+        when.textContent = `${event.weekday} · kl. ${event.time.hours}.${String(event.time.minutes).padStart(2, "0")}`;
+        top.append(badge, when);
+
+        const heading = Object.assign(document.createElement("h2"), { textContent: event.title });
+        const description = Object.assign(document.createElement("p"), { textContent: event.description });
+        const details = document.createElement("p");
+        details.className = "event-detail";
+        details.textContent = [
+          event.place,
+          event.pace,
+          event.leader ? `Ansvarig: ${event.leader}` : "",
+          event.distance && Number(event.distance.replace(",", ".")) > 0 ? `${event.distance} km` : ""
+        ].filter(Boolean).join(" · ");
+
+        const footer = document.createElement("div");
+        footer.className = "event-footer";
+        const year = Object.assign(document.createElement("span"), { className: "event-detail", textContent: String(event.date.year) });
+        footer.append(year, createCalendarLink(event));
+        card.append(top, heading, description);
+        if (details.textContent) card.append(details);
+        if (event.planning) {
+          card.append(Object.assign(document.createElement("p"), {
+            className: "event-note",
+            textContent: "Platsen behöver bekräftas: kalkylarket anger både Farsta centrum och planeringsfika hos Erik."
+          }));
+        }
+        card.append(footer);
+        contentNode.append(card);
+      });
     }
 
     async function refresh() {
       if (loading) return;
       loading = true;
-      statusNode.textContent = "Hämtar information …";
+      statusNode.textContent = "Hämtar kalenderhändelser …";
+      const previousRows = rows;
       try {
         const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${encodeURIComponent(SHEET_GID)}&t=${Date.now()}`;
         const response = await fetch(url, { cache: "no-store" });
@@ -192,11 +374,17 @@
         render();
         statusNode.textContent = `Senast uppdaterad ${new Intl.DateTimeFormat("sv-SE", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date())}`;
       } catch (error) {
-        statusNode.textContent = "Kunde inte läsa kalkylarket.";
-        const message = document.createElement("p");
-        message.className = "message error";
-        message.textContent = `${error.message} Kontrollera delningsinställningen och försök igen.`;
-        contentNode.replaceChildren(message);
+        rows = previousRows;
+        if (rows.length) {
+          statusNode.textContent = `Kunde inte hämta senaste versionen. Visar senast inlästa kalender. ${error.message}`;
+        } else {
+          statusNode.textContent = "Kunde inte läsa kalkylarket.";
+          const message = document.createElement("p");
+          message.className = "message error";
+          message.textContent = `${error.message} Kontrollera delningsinställningen och försök igen.`;
+          contentNode.replaceChildren(message);
+          resultCountNode.textContent = "";
+        }
       } finally {
         loading = false;
       }
